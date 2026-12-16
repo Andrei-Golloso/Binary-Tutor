@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Binary-Tutor — Interactive Binary Calculator & Step-by-Step Guide</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="css/styles.css" rel="stylesheet" />
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg border-bottom sticky-top bg-body-tertiary">
+    <div class="container">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+        <span class="brand-badge font-monospace">01</span>
+        <span>Binary-Tutor</span>
+        <span class="badge rounded-pill text-bg-primary-subtle text-primary-emphasis border border-primary-subtle fs-7">v1.0</span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <button id="themeToggle" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1" type="button" title="Toggle Dark/Light Theme">
+          <i id="themeIcon" class="bi bi-sun-fill"></i>
+          <span id="themeLabel" class="d-none d-sm-inline">Light Mode</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <main class="container py-4">
+    <!-- Hero / Header -->
+    <div class="row mb-4 align-items-center">
+      <div class="col-lg-8">
+        <h1 class="h3 fw-bold mb-1">Interactive Binary Calculator &amp; Tutor</h1>
+        <p class="text-body-secondary mb-0">
+          Calculate binary conversions and binary arithmetic with step-by-step visual breakdowns.
+        </p>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2" id="tutorTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active d-flex align-items-center gap-2" id="converter-tab" data-bs-toggle="pill" data-bs-target="#converter-pane" type="button" role="tab">
+          <i class="bi bi-arrow-left-right"></i> Number Converter
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link d-flex align-items-center gap-2" id="arithmetic-tab" data-bs-toggle="pill" data-bs-target="#arithmetic-pane" type="button" role="tab">
+          <i class="bi bi-calculator"></i> Binary Arithmetic
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link d-flex align-items-center gap-2" id="quiz-tab" data-bs-toggle="pill" data-bs-target="#quiz-pane" type="button" role="tab">
+          <i class="bi bi-patch-question"></i> Practice Quiz
+        </button>
+      </li>
+    </ul>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="tutorTabContent">
+      <!-- TAB 1: NUMBER CONVERTER -->
+      <div class="tab-pane fade show active" id="converter-pane" role="tabpanel">
+        <div class="row g-4">
+          <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+              <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                <span>Conversion Input</span>
+                <div class="btn-group btn-group-sm" role="group">
+                  <input type="radio" class="btn-check" name="convDir" id="dirBinToDec" value="binToDec" checked />
+                  <label class="btn btn-outline-primary" for="dirBinToDec">Binary &rarr; Decimal</label>
+                  <input type="radio" class="btn-check" name="convDir" id="dirDecToBin" value="decToBin" />
+                  <label class="btn btn-outline-primary" for="dirDecToBin">Decimal &rarr; Binary</label>
+                </div>
+              </div>
+              <div class="card-body">
+                <!-- Binary to Decimal Input -->
+                <div id="binToDecGroup">
+                  <label for="binaryInput" class="form-label fw-medium">Enter Binary Number (Base 2)</label>
+                  <div class="input-group mb-2">
+                    <input type="text" id="binaryInput" class="form-control font-monospace fs-5" value="10110101" maxlength="16" placeholder="e.g. 10110101" />
+                    <button class="btn btn-outline-secondary" type="button" id="clearBinBtn" title="Clear">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </div>
+                  <div class="form-text mb-3">Only <code>0</code> and <code>1</code> allowed (up to 16 bits). You can also click the bit cards on the right to toggle bits!</div>
+                </div>
+
+                <!-- Decimal to Binary Input -->
+                <div id="decToBinGroup" class="d-none">
+                  <label for="decimalInput" class="form-label fw-medium">Enter Decimal Number (Base 10)</label>
+                  <div class="input-group mb-2">
+                    <input type="number" id="decimalInput" class="form-control font-monospace fs-5" value="181" min="0" max="65535" placeholder="e.g. 181" />
+                    <button class="btn btn-outline-secondary" type="button" id="clearDecBtn" title="Clear">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </div>
+                  <div class="form-text mb-3">Enter a non-negative integer between <code>0</code> and <code>65535</code>.</div>
+
+                  <label class="form-label fw-medium d-block">Teaching Method</label>
+                  <div class="btn-group w-100 mb-2" role="group">
+                    <input type="radio" class="btn-check" name="decMethod" id="methodDivision" value="division" checked />
+                    <label class="btn btn-outline-secondary btn-sm" for="methodDivision">Repeated Division by 2</label>
+                    <input type="radio" class="btn-check" name="decMethod" id="methodSubtraction" value="subtraction" />
+                    <label class="btn btn-outline-secondary btn-sm" for="methodSubtraction">Positional Subtraction</label>
+                  </div>
+                </div>
+
+                <div id="converterError" class="alert alert-danger py-2 px-3 small d-none mb-3"></div>
+
+                <!-- Result Summary Box -->
+                <div class="result-highlight p-3 rounded border">
+                  <div class="small text-body-secondary text-uppercase fw-semibold mb-1" id="convResultLabel">Decimal Result (Base 10)</div>
+                  <div class="d-flex align-items-center justify-content-between">
+                    <span id="convResultValue" class="fs-3 fw-bold font-monospace text-primary">181</span>
+                    <button class="btn btn-sm btn-outline-primary" id="copyConvResult" type="button" title="Copy Result">
+                      <i class="bi bi-clipboard"></i> Copy
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Tutor Panel -->
+          <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+              <div class="card-header fw-semibold d-flex align-items-center gap-2">
+                <i class="bi bi-mortarboard-fill text-primary"></i>
+                <span>Step-by-Step Tutor Explanation</span>
+              </div>
+              <div class="card-body" id="converterTutorOutput"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: BINARY ARITHMETIC -->
+      <div class="tab-pane fade" id="arithmetic-pane" role="tabpanel">
+        <div class="row g-4">
+          <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+              <div class="card-header fw-semibold">Arithmetic Inputs</div>
+              <div class="card-body">
+                <div class="mb-3">
+                  <label for="arithBinA" class="form-label fw-medium">First Binary Number (A)</label>
+                  <input type="text" id="arithBinA" class="form-control font-monospace fs-5" value="10110" maxlength="12" placeholder="e.g. 10110" />
+                  <div class="form-text" id="arithDecA">Decimal: 22</div>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label fw-medium d-block">Operation</label>
+                  <div class="btn-group w-100" role="group">
+                    <input type="radio" class="btn-check" name="arithOp" id="opAdd" value="add" checked />
+                    <label class="btn btn-outline-primary fw-bold" for="opAdd">+ Add</label>
+
+                    <input type="radio" class="btn-check" name="arithOp" id="opSub" value="sub" />
+                    <label class="btn btn-outline-primary fw-bold" for="opSub">&minus; Subtract</label>
+
+                    <input type="radio" class="btn-check" name="arithOp" id="opMul" value="mul" />
+                    <label class="btn btn-outline-primary fw-bold" for="opMul">&times; Multiply</label>
+
+                    <input type="radio" class="btn-check" name="arithOp" id="opDiv" value="div" />
+                    <label class="btn btn-outline-primary fw-bold" for="opDiv">&divide; Divide</label>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="arithBinB" class="form-label fw-medium">Second Binary Number (B)</label>
+                  <input type="text" id="arithBinB" class="form-control font-monospace fs-5" value="1011" maxlength="12" placeholder="e.g. 1011" />
+                  <div class="form-text" id="arithDecB">Decimal: 11</div>
+                </div>
+
+                <div id="arithError" class="alert alert-danger py-2 px-3 small d-none mb-3"></div>
+
+                <div class="result-highlight p-3 rounded border">
+                  <div class="small text-body-secondary text-uppercase fw-semibold mb-1">Binary Result</div>
+                  <div id="arithResultBin" class="fs-4 fw-bold font-monospace text-primary">100001</div>
+                  <div id="arithResultDec" class="small text-body-secondary mt-1">Decimal check: 22 + 11 = 33</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+              <div class="card-header fw-semibold d-flex align-items-center gap-2">
+                <i class="bi bi-grid-3x3 text-primary"></i>
+                <span>Paper-Style Step-by-Step Solution</span>
+              </div>
+              <div class="card-body" id="arithTutorOutput"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PRACTICE QUIZ -->
+      <div class="tab-pane fade" id="quiz-pane" role="tabpanel">
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="card shadow-sm">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Practice Mode</span>
+                <div class="d-flex gap-3 small fw-semibold">
+                  <span>Score: <span id="quizScore" class="text-success">0</span></span>
+                  <span>Streak: <span id="quizStreak" class="text-primary">0</span></span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <select id="quizTopicSelect" class="form-select form-select-sm w-auto">
+                    <option value="mixed">Mixed Topics</option>
+                    <option value="bin2dec">Binary &rarr; Decimal</option>
+                    <option value="dec2bin">Decimal &rarr; Binary</option>
+                    <option value="add">Binary Addition</option>
+                  </select>
+                  <button id="newQuestionBtn" class="btn btn-sm btn-outline-primary" type="button">
+                    <i class="bi bi-shuffle me-1"></i>New Question
+                  </button>
+                </div>
+
+                <div class="p-3 rounded border bg-body-tertiary mb-3">
+                  <div class="small text-body-secondary mb-1" id="quizPromptType">Convert Binary to Decimal</div>
+                  <div class="fs-4 fw-bold font-monospace" id="quizQuestionText">101101</div>
+                </div>
+
+                <div class="input-group mb-3">
+                  <input type="text" id="quizAnswerInput" class="form-control font-monospace fs-5" placeholder="Type your answer here..." />
+                  <button id="checkAnswerBtn" class="btn btn-primary px-4" type="button">Check</button>
+                  <button id="revealSolutionBtn" class="btn btn-outline-secondary" type="button">Show Steps</button>
+                </div>
+
+                <div id="quizFeedback" class="alert d-none mb-3"></div>
+                <div id="quizStepSolution" class="border rounded p-3 d-none"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-top py-3 mt-5 text-center text-body-secondary small">
+    <div class="container">
+      Binary-Tutor &bull; Educational Binary Calculator &amp; Step-by-Step Guide
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/binaryMath.js"></script>
+  <script src="js/tutorEngine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
