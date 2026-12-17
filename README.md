@@ -1,16 +1,13 @@
-# Binary-Tutor
+# Binary-Tutor (v1.1)
 
-An interactive web-based binary calculator and step-by-step teaching tool built with **HTML5, CSS3, JavaScript (ES6), and Bootstrap 5**.
+Number systems and binary arithmetic web tool built with HTML, CSS, Bootstrap 5, and vanilla JavaScript.
 
-## Features (v1.0)
-- **Number Converter (Binary ↔ Decimal):**
-  - Clickable positional bit-weight cards ($2^n \dots 2^0$) to toggle bits in real time.
-  - Selectable Decimal-to-Binary methods: **Repeated Division by 2** and **Positional Subtraction**.
-- **Binary Arithmetic (`+`, `−`, `×`, `÷`):**
-  - Paper-style aligned monospace grids showing explicit carry bits, borrow chains, partial products, and step-by-step long division.
-- **Interactive Practice Quiz:**
-  - Randomized practice questions with score/streak tracking and on-demand step-by-step solutions.
+## Features (v1.1)
+- **12-Way Base Converter**: Convert between Binary (Base 2), Octal (Base 8), Decimal (Base 10), and Hexadecimal (Base 16).
+- **Binary Bridge**: Step-by-step bit-grouping walkthroughs for Octal and Hexadecimal conversions.
+- **Binary Arithmetic**: Addition, subtraction, multiplication, and division with step-by-step explanations.
+- **Ready-Made Examples**: Dropdown menu of worked examples for quick testing and study.
+- **Reference Cheat Sheet**: Quick lookup table for Decimal, 4-bit Binary, Octal, and Hexadecimal values.
 
-## Local Setup (XAMPP / Static Server)
-1. Extract the `Binary-Tutor` folder into `C:\xampp\htdocs\Project\Binary-Tutor`.
-2. Open `http://localhost/Project/Binary-Tutor/` in your browser (or open `index.html` directly).
+## Author
+Andrei Golloso

@@ -1,305 +1,205 @@
-/**
- * app.js
- * UI controller, theme switcher, input validation, and quiz manager for Binary-Tutor v1.0
- */
-
 document.addEventListener('DOMContentLoaded', () => {
-  // --- Theme Toggle ---
+  const htmlEl = document.documentElement;
   const themeToggle = document.getElementById('themeToggle');
   const themeIcon = document.getElementById('themeIcon');
-  const themeLabel = document.getElementById('themeLabel');
-
-  function applyTheme(theme) {
-    document.documentElement.setAttribute('data-bs-theme', theme);
-    localStorage.setItem('bt-theme', theme);
-    if (theme === 'dark') {
-      themeIcon.className = 'bi bi-sun-fill';
-      themeLabel.textContent = 'Light Mode';
-    } else {
-      themeIcon.className = 'bi bi-moon-stars-fill';
-      themeLabel.textContent = 'Dark Mode';
-    }
-  }
-
-  const savedTheme = localStorage.getItem('bt-theme') || 'dark';
-  applyTheme(savedTheme);
 
   themeToggle.addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-bs-theme');
-    applyTheme(current === 'dark' ? 'light' : 'dark');
+    const isLight = htmlEl.getAttribute('data-bs-theme') === 'light';
+    htmlEl.setAttribute('data-bs-theme', isLight ? 'dark' : 'light');
+    themeIcon.className = isLight ? 'bi bi-sun' : 'bi bi-moon-stars';
   });
 
-  // --- TAB 1: Number Converter ---
-  const dirRadios = document.querySelectorAll('input[name="convDir"]');
-  const decMethodRadios = document.querySelectorAll('input[name="decMethod"]');
-  const binToDecGroup = document.getElementById('binToDecGroup');
-  const decToBinGroup = document.getElementById('decToBinGroup');
-  const binaryInput = document.getElementById('binaryInput');
-  const decimalInput = document.getElementById('decimalInput');
-  const convResultLabel = document.getElementById('convResultLabel');
-  const convResultValue = document.getElementById('convResultValue');
-  const converterError = document.getElementById('converterError');
-  const converterTutorOutput = document.getElementById('converterTutorOutput');
+  const cheatBody = document.getElementById('cheatSheetBody');
+  for (let i = 0; i < 16; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i}</td>
+      <td>${i.toString(2).padStart(4, '0')}</td>
+      <td>${i.toString(8)}</td>
+      <td>${i.toString(16).toUpperCase()}</td>
+    `;
+    cheatBody.appendChild(tr);
+  }
 
-  function updateConverter() {
-    const dir = document.querySelector('input[name="convDir"]:checked').value;
-    converterError.classList.add('d-none');
+  const fromBase = document.getElementById('fromBase');
+  const toBase = document.getElementById('toBase');
+  const convertInput = document.getElementById('convertInput');
+  const allowedHint = document.getElementById('allowedHint');
+  const methodHint = document.getElementById('methodHint');
+  const exampleSelect = document.getElementById('exampleSelect');
 
-    if (dir === 'binToDec') {
-      binToDecGroup.classList.remove('d-none');
-      decToBinGroup.classList.add('d-none');
-      convResultLabel.textContent = 'Decimal Result (Base 10)';
+  const ALLOWED_TEXT = {
+    2: '(Allowed: 0, 1)',
+    8: '(Allowed: 0–7)',
+    10: '(Allowed: 0–9)',
+    16: '(Allowed: 0–9, A–F)'
+  };
 
-      const raw = binaryInput.value.trim();
-      if (!raw) {
-        convResultValue.textContent = '—';
-        converterTutorOutput.innerHTML = '<p class="text-body-secondary mb-0">Enter a binary number to see the breakdown.</p>';
-        return;
-      }
-      if (!BinaryMath.isValidBinary(raw)) {
-        converterError.textContent = 'Invalid binary input: only 0 and 1 are permitted.';
-        converterError.classList.remove('d-none');
-        convResultValue.textContent = 'Error';
-        return;
-      }
+  const PLACEHOLDERS = {
+    2: 'e.g., 101101',
+    8: 'e.g., 213',
+    10: 'e.g., 479',
+    16: 'e.g., 3AF'
+  };
 
-      const dec = BinaryMath.binaryToDecimal(raw);
-      convResultValue.textContent = dec;
-      converterTutorOutput.innerHTML = TutorEngine.renderBinToDec(raw);
+  function updateHints() {
+    const f = Number(fromBase.value);
+    const t = Number(toBase.value);
+    allowedHint.textContent = ALLOWED_TEXT[f];
+    convertInput.placeholder = PLACEHOLDERS[f];
 
-      // Attach click handlers to bit cards
-      converterTutorOutput.querySelectorAll('.bit-card').forEach(card => {
-        card.addEventListener('click', () => {
-          const idx = Number(card.dataset.bitIndex);
-          const chars = binaryInput.value.trim().split('');
-          chars[idx] = chars[idx] === '1' ? '0' : '1';
-          binaryInput.value = chars.join('');
-          updateConverter();
-        });
-      });
+    if (f === t) {
+      methodHint.innerHTML = 'Same base selected';
+    } else if ((f === 8 && t === 16) || (f === 16 && t === 8)) {
+      methodHint.innerHTML = 'Binary Bridge (Base 2)<br />(3-bit &harr; 4-bit grouping)';
+    } else if (f === 10) {
+      methodHint.innerHTML = `Repeated Division by ${t}` + (t === 16 ? '<br />(Remainders 10–15 &rarr; A–F)' : '');
+    } else if (t === 10) {
+      methodHint.innerHTML = `Positional Powers of ${f}<br />(Expand &amp; sum digits)`;
     } else {
-      binToDecGroup.classList.add('d-none');
-      decToBinGroup.classList.remove('d-none');
-      convResultLabel.textContent = 'Binary Result (Base 2)';
-
-      const raw = decimalInput.value.trim();
-      if (raw === '') {
-        convResultValue.textContent = '—';
-        converterTutorOutput.innerHTML = '<p class="text-body-secondary mb-0">Enter a decimal integer to see the conversion steps.</p>';
-        return;
-      }
-
-      const num = Number(raw);
-      if (!Number.isInteger(num) || num < 0 || num > 65535) {
-        converterError.textContent = 'Enter a whole number between 0 and 65535.';
-        converterError.classList.remove('d-none');
-        convResultValue.textContent = 'Error';
-        return;
-      }
-
-      const bin = BinaryMath.decimalToBinary(num);
-      convResultValue.textContent = bin;
-      const method = document.querySelector('input[name="decMethod"]:checked').value;
-      converterTutorOutput.innerHTML =
-        method === 'division'
-          ? TutorEngine.renderDecToBinDivision(num)
-          : TutorEngine.renderDecToBinSubtraction(num);
+      methodHint.innerHTML = 'Bit-Grouping Shortcut<br />(3-bit Octal / 4-bit Hex)';
     }
   }
 
-  dirRadios.forEach(r => r.addEventListener('change', updateConverter));
-  decMethodRadios.forEach(r => r.addEventListener('change', updateConverter));
-  binaryInput.addEventListener('input', updateConverter);
-  decimalInput.addEventListener('input', updateConverter);
+  fromBase.addEventListener('change', updateHints);
+  toBase.addEventListener('change', updateHints);
 
-  document.getElementById('clearBinBtn').addEventListener('click', () => {
-    binaryInput.value = '';
-    updateConverter();
+  document.getElementById('swapBases').addEventListener('click', () => {
+    const tmp = fromBase.value;
+    fromBase.value = toBase.value;
+    toBase.value = tmp;
+    updateHints();
   });
 
-  document.getElementById('clearDecBtn').addEventListener('click', () => {
-    decimalInput.value = '';
-    updateConverter();
-  });
+  function renderSteps(el, steps) {
+    el.innerHTML = steps.map(s => `
+      <div class="step-box">
+        <div class="fw-semibold small text-primary mb-1">${s.title}</div>
+        <div class="small">${s.html}</div>
+      </div>
+    `).join('');
+  }
 
-  document.getElementById('copyConvResult').addEventListener('click', () => {
-    const val = convResultValue.textContent;
-    if (val && val !== '—' && val !== 'Error') {
-      navigator.clipboard.writeText(val);
+  function runConvert() {
+    const f = Number(fromBase.value);
+    const t = Number(toBase.value);
+    const val = convertInput.value.trim();
+
+    if (!BinaryMath.isValid(val, f)) {
+      convertInput.classList.add('is-invalid');
+      return;
     }
+    convertInput.classList.remove('is-invalid');
+
+    const data = BinaryMath.explainConversion(val, f, t);
+    document.getElementById('bridgeTag').textContent = data.tag;
+    document.getElementById('resultSummary').innerHTML = `${val.toUpperCase()}<sub>${f}</sub> = ${data.result}<sub>${t}</sub>`;
+    document.getElementById('allBin').textContent = data.all[2];
+    document.getElementById('allOct').textContent = data.all[8];
+    document.getElementById('allDec').textContent = data.all[10];
+    document.getElementById('allHex').textContent = data.all[16];
+    renderSteps(document.getElementById('convertSteps'), data.steps);
+    document.getElementById('convertOutput').classList.remove('d-none');
+  }
+
+  document.getElementById('convertBtn').addEventListener('click', runConvert);
+  convertInput.addEventListener('keyup', (e) => {
+    if (e.key === 'Enter') runConvert();
   });
 
-  // --- TAB 2: Binary Arithmetic ---
-  const arithBinA = document.getElementById('arithBinA');
-  const arithBinB = document.getElementById('arithBinB');
-  const arithDecA = document.getElementById('arithDecA');
-  const arithDecB = document.getElementById('arithDecB');
-  const arithOpRadios = document.querySelectorAll('input[name="arithOp"]');
+  document.getElementById('clearConvertBtn').addEventListener('click', () => {
+    convertInput.value = '';
+    convertInput.classList.remove('is-invalid');
+    exampleSelect.value = '';
+    document.getElementById('convertOutput').classList.add('d-none');
+  });
+
+  exampleSelect.addEventListener('change', () => {
+    if (!exampleSelect.value) return;
+    const [f, t, val] = exampleSelect.value.split('|');
+    fromBase.value = f;
+    toBase.value = t;
+    convertInput.value = val;
+    updateHints();
+    runConvert();
+  });
+
+  const binA = document.getElementById('binA');
+  const binB = document.getElementById('binB');
+  const binOp = document.getElementById('binOp');
   const arithError = document.getElementById('arithError');
-  const arithResultBin = document.getElementById('arithResultBin');
-  const arithResultDec = document.getElementById('arithResultDec');
-  const arithTutorOutput = document.getElementById('arithTutorOutput');
+  const arithExampleSelect = document.getElementById('arithExampleSelect');
 
-  function updateArithmetic() {
-    const a = arithBinA.value.trim();
-    const b = arithBinB.value.trim();
-    const op = document.querySelector('input[name="arithOp"]:checked').value;
-    arithError.classList.add('d-none');
-
-    const validA = BinaryMath.isValidBinary(a);
-    const validB = BinaryMath.isValidBinary(b);
-
-    arithDecA.textContent = validA ? `Decimal: ${BinaryMath.binaryToDecimal(a)}` : 'Decimal: —';
-    arithDecB.textContent = validB ? `Decimal: ${BinaryMath.binaryToDecimal(b)}` : 'Decimal: —';
-
-    if (!a || !b) {
-      arithResultBin.textContent = '—';
-      arithResultDec.textContent = '';
-      return;
-    }
-
-    if (!validA || !validB) {
-      arithError.textContent = 'Both operands must contain only 0s and 1s.';
+  function runArith() {
+    const a = binA.value.trim();
+    const b = binB.value.trim();
+    if (!BinaryMath.isValid(a, 2) || !BinaryMath.isValid(b, 2)) {
       arithError.classList.remove('d-none');
-      arithResultBin.textContent = 'Error';
-      arithResultDec.textContent = '';
       return;
     }
-
-    const decA = BinaryMath.binaryToDecimal(a);
-    const decB = BinaryMath.binaryToDecimal(b);
-
-    if (op === 'add') {
-      const res = BinaryMath.addBinaryWithCarries(a, b);
-      arithResultBin.textContent = res.result;
-      arithResultDec.textContent = `Decimal check: ${decA} + ${decB} = ${decA + decB}`;
-      arithTutorOutput.innerHTML = TutorEngine.renderAddition(a, b);
-    } else if (op === 'sub') {
-      const res = BinaryMath.subtractBinaryWithBorrows(a, b);
-      if (res.error) {
-        arithResultBin.textContent = 'N/A';
-        arithResultDec.textContent = '';
-      } else {
-        arithResultBin.textContent = res.result;
-        arithResultDec.textContent = `Decimal check: ${decA} − ${decB} = ${decA - decB}`;
-      }
-      arithTutorOutput.innerHTML = TutorEngine.renderSubtraction(a, b);
-    } else if (op === 'mul') {
-      const res = BinaryMath.multiplyBinary(a, b);
-      arithResultBin.textContent = res.result;
-      arithResultDec.textContent = `Decimal check: ${decA} × ${decB} = ${decA * decB}`;
-      arithTutorOutput.innerHTML = TutorEngine.renderMultiplication(a, b);
-    } else if (op === 'div') {
-      const res = BinaryMath.divideBinary(a, b);
-      if (res.error) {
-        arithResultBin.textContent = 'Undefined';
-        arithResultDec.textContent = '';
-      } else {
-        arithResultBin.textContent = `${res.quotient} (R: ${res.remainder})`;
-        arithResultDec.textContent = `Decimal check: ${decA} ÷ ${decB} = ${Math.floor(decA / decB)} remainder ${decA % decB}`;
-      }
-      arithTutorOutput.innerHTML = TutorEngine.renderDivision(a, b);
-    }
+    arithError.classList.add('d-none');
+    const data = BinaryMath.explainArithmetic(a, binOp.value, b);
+    document.getElementById('arithSummary').innerHTML = data.summary;
+    renderSteps(document.getElementById('arithSteps'), data.steps);
+    document.getElementById('arithOutput').classList.remove('d-none');
   }
 
-  arithBinA.addEventListener('input', updateArithmetic);
-  arithBinB.addEventListener('input', updateArithmetic);
-  arithOpRadios.forEach(r => r.addEventListener('change', updateArithmetic));
+  document.getElementById('calcArithBtn').addEventListener('click', runArith);
+  document.getElementById('clearArithBtn').addEventListener('click', () => {
+    binA.value = '';
+    binB.value = '';
+    arithExampleSelect.value = '';
+    arithError.classList.add('d-none');
+    document.getElementById('arithOutput').classList.add('d-none');
+  });
 
-  // --- TAB 3: Practice Quiz ---
-  const quizTopicSelect = document.getElementById('quizTopicSelect');
-  const quizPromptType = document.getElementById('quizPromptType');
-  const quizQuestionText = document.getElementById('quizQuestionText');
-  const quizAnswerInput = document.getElementById('quizAnswerInput');
-  const quizFeedback = document.getElementById('quizFeedback');
-  const quizStepSolution = document.getElementById('quizStepSolution');
-  const quizScoreEl = document.getElementById('quizScore');
-  const quizStreakEl = document.getElementById('quizStreak');
+  arithExampleSelect.addEventListener('change', () => {
+    if (!arithExampleSelect.value) return;
+    const [a, op, b] = arithExampleSelect.value.split('|');
+    binA.value = a;
+    binOp.value = op;
+    binB.value = b;
+    runArith();
+  });
 
-  let currentQuestion = null;
   let score = 0;
-  let streak = 0;
+  let total = 0;
+  let answer = '101101';
 
-  function generateQuestion() {
-    const selected = quizTopicSelect.value;
-    const topics = ['bin2dec', 'dec2bin', 'add'];
-    const topic = selected === 'mixed' ? topics[Math.floor(Math.random() * topics.length)] : selected;
-
-    quizFeedback.classList.add('d-none');
-    quizStepSolution.classList.add('d-none');
-    quizAnswerInput.value = '';
-
-    if (topic === 'bin2dec') {
-      const dec = Math.floor(Math.random() * 240) + 10;
-      const bin = BinaryMath.decimalToBinary(dec);
-      currentQuestion = {
-        topic,
-        answer: String(dec),
-        solutionHtml: TutorEngine.renderBinToDec(bin)
-      };
-      quizPromptType.textContent = 'Convert Binary (Base 2) to Decimal (Base 10)';
-      quizQuestionText.textContent = bin;
-    } else if (topic === 'dec2bin') {
-      const dec = Math.floor(Math.random() * 240) + 10;
-      const bin = BinaryMath.decimalToBinary(dec);
-      currentQuestion = {
-        topic,
-        answer: bin,
-        solutionHtml: TutorEngine.renderDecToBinDivision(dec)
-      };
-      quizPromptType.textContent = 'Convert Decimal (Base 10) to Binary (Base 2)';
-      quizQuestionText.textContent = String(dec);
+  function nextQuestion() {
+    document.getElementById('practiceFeedback').innerHTML = '';
+    document.getElementById('practiceInput').value = '';
+    if (Math.random() < 0.65) {
+      const dec = Math.floor(Math.random() * 80) + 10;
+      const bases = [2, 8, 16];
+      const tb = bases[Math.floor(Math.random() * bases.length)];
+      const names = { 2: 'Binary', 8: 'Octal', 16: 'Hexadecimal' };
+      document.getElementById('practiceType').textContent = 'Base Conversion';
+      document.getElementById('practicePrompt').textContent = `Convert ${dec} (Base 10) to ${names[tb]} (Base ${tb})`;
+      answer = BinaryMath.fromDec(dec, tb);
     } else {
-      const aDec = Math.floor(Math.random() * 50) + 5;
-      const bDec = Math.floor(Math.random() * 50) + 5;
-      const binA = BinaryMath.decimalToBinary(aDec);
-      const binB = BinaryMath.decimalToBinary(bDec);
-      const sumBin = BinaryMath.decimalToBinary(aDec + bDec);
-      currentQuestion = {
-        topic,
-        answer: sumBin,
-        solutionHtml: TutorEngine.renderAddition(binA, binB)
-      };
-      quizPromptType.textContent = 'Solve the Binary Addition';
-      quizQuestionText.textContent = `${binA} + ${binB}`;
+      const x = Math.floor(Math.random() * 18) + 4;
+      const y = Math.floor(Math.random() * 12) + 2;
+      document.getElementById('practiceType').textContent = 'Binary Addition';
+      document.getElementById('practicePrompt').textContent = `Calculate ${BinaryMath.fromDec(x, 2)} + ${BinaryMath.fromDec(y, 2)}`;
+      answer = BinaryMath.fromDec(x + y, 2);
     }
   }
 
-  document.getElementById('newQuestionBtn').addEventListener('click', generateQuestion);
-  quizTopicSelect.addEventListener('change', generateQuestion);
-
-  document.getElementById('checkAnswerBtn').addEventListener('click', () => {
-    if (!currentQuestion) return;
-    const rawUser = quizAnswerInput.value.trim();
-    if (!rawUser) return;
-
-    const normalizedUser =
-      currentQuestion.topic === 'bin2dec' ? String(Number(rawUser)) : BinaryMath.stripLeadingZeros(rawUser);
-
-    quizFeedback.classList.remove('d-none', 'alert-success', 'alert-danger');
-    if (normalizedUser === currentQuestion.answer) {
-      score += 10;
-      streak += 1;
-      quizScoreEl.textContent = score;
-      quizStreakEl.textContent = streak;
-      quizFeedback.classList.add('alert-success');
-      quizFeedback.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>Correct! The answer is <strong>${currentQuestion.answer}</strong>.`;
+  document.getElementById('checkPracticeBtn').addEventListener('click', () => {
+    const guess = document.getElementById('practiceInput').value.trim().toUpperCase();
+    if (!guess) return;
+    total++;
+    const fb = document.getElementById('practiceFeedback');
+    if (guess === answer) {
+      score++;
+      fb.innerHTML = `<div class="alert alert-success py-2 mb-0">Correct! Answer: <strong>${answer}</strong></div>`;
     } else {
-      streak = 0;
-      quizStreakEl.textContent = streak;
-      quizFeedback.classList.add('alert-danger');
-      quizFeedback.innerHTML = `<i class="bi bi-x-circle-fill me-1"></i>Not quite. Try again or click <strong>Show Steps</strong> to see the solution.`;
+      fb.innerHTML = `<div class="alert alert-danger py-2 mb-0">Incorrect. Correct answer: <strong>${answer}</strong></div>`;
     }
+    document.getElementById('practiceScore').textContent = `Score: ${score} / ${total}`;
   });
 
-  document.getElementById('revealSolutionBtn').addEventListener('click', () => {
-    if (!currentQuestion) return;
-    quizStepSolution.innerHTML = currentQuestion.solutionHtml;
-    quizStepSolution.classList.remove('d-none');
-  });
-
-  // Initial Renders
-  updateConverter();
-  updateArithmetic();
-  generateQuestion();
+  document.getElementById('nextPracticeBtn').addEventListener('click', nextQuestion);
+  updateHints();
 });
