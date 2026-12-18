@@ -1,12 +1,13 @@
-# Binary-Tutor (v1.4)
+# Binary-Tutor (v1.7)
 
 Number systems and binary arithmetic web tool built with HTML, CSS, Bootstrap 5, and vanilla JavaScript.
 
-## What's Fixed & New in v1.4
-- **Restored Keyboard `Enter` Flow in Practice Mode**: Replaced `practiceInput.disabled = true` with `practiceInput.readOnly = true` and `practiceInput.focus()` so pressing `Enter` after answering cleanly advances to the next question.
-- **WCAG AA Contrast Across Light & Dark Themes**: Updated primary/secondary text and active tab colors in `css/styles.css` to meet >= 4.5:1 contrast in both themes.
-- **Complete Screen-Reader & ARIA Accessibility**: Added a persistent `visually-hidden` live-status announcer (`#srStatus`), a label for `#practiceInput`, and `aria-controls` / `aria-labelledby` relationships across all tabs and tabpanels.
-- **Walkthrough & Mobile Header Polish**: Added flex wrapping on the top header for narrow screens, pluralized multi-group leading-zero explanations in Octal ↔ Hexadecimal conversions, clarified binary `10₂` borrowing in subtraction, and displayed the explicit partial-product sum in multiplication.
+## What's Fixed & New in v1.7
+- **Consistent Negative Subtraction Walkthrough**: Displays the positive magnitude difference (`101 - 011 = 10`) in the subtraction table and explicitly applies the minus sign afterward (`-10`) when `A < B`.
+- **Accurate Zero-Multiplicand Multiplication Summary**: Handles zero multiplicands explicitly (`0 × 111111111`) instead of counting multiplier bits as non-zero partial products.
+- **Invisible Zero-Width Character Stripping**: Strips zero-width spaces (`\u200B`, `\u200C`, `\u200D`, `\uFEFF`) when normalizing pasted inputs.
+- **Dual Invalid Operand Highlighting & Dropdown Reset**: Highlights both operands simultaneously in Arithmetic when both are invalid, and resets the Examples dropdown when inputs are manually edited.
+- **Accurate Accessibility Documentation**: Updated CSS comments and README wording to describe the high-contrast (>= 3:1) focus indicators accurately.
 
 ## Author
 Andrei Golloso

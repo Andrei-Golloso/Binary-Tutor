@@ -12,6 +12,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 20);
   }
 
+  function setFieldError(inputEl, errorId, message) {
+    inputEl.classList.add('is-invalid');
+    inputEl.setAttribute('aria-invalid', 'true');
+    if (errorId) inputEl.setAttribute('aria-describedby', errorId);
+    if (message && errorId) {
+      const errEl = document.getElementById(errorId);
+      if (errEl) errEl.textContent = message;
+    }
+  }
+
+  function clearFieldError(inputEl) {
+    inputEl.classList.remove('is-invalid');
+    inputEl.removeAttribute('aria-invalid');
+    inputEl.removeAttribute('aria-describedby');
+  }
+
   function syncThemeIcon() {
     const isDark = htmlEl.getAttribute('data-bs-theme') === 'dark';
     themeIcon.className = isDark ? 'bi bi-sun' : 'bi bi-moon-stars';
@@ -45,7 +61,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const fromBase = document.getElementById('fromBase');
   const toBase = document.getElementById('toBase');
   const convertInput = document.getElementById('convertInput');
-  const convertError = document.getElementById('convertError');
   const convertOutput = document.getElementById('convertOutput');
   const allowedHint = document.getElementById('allowedHint');
   const methodHint = document.getElementById('methodHint');
@@ -67,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function clearConvertState() {
     convertOutput.classList.add('d-none');
-    convertInput.classList.remove('is-invalid');
+    clearFieldError(convertInput);
   }
 
   function updateHints() {
@@ -90,16 +105,19 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   fromBase.addEventListener('change', () => {
+    exampleSelect.value = '';
     updateHints();
     clearConvertState();
   });
 
   toBase.addEventListener('change', () => {
+    exampleSelect.value = '';
     updateHints();
     clearConvertState();
   });
 
   convertInput.addEventListener('input', () => {
+    exampleSelect.value = '';
     clearConvertState();
   });
 
@@ -107,6 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tmp = fromBase.value;
     fromBase.value = toBase.value;
     toBase.value = tmp;
+    exampleSelect.value = '';
     updateHints();
     clearConvertState();
   });
@@ -126,13 +145,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const check = BinaryMath.validateInput(convertInput.value, f);
 
     if (!check.valid) {
-      convertError.textContent = check.reason;
-      convertInput.classList.add('is-invalid');
+      setFieldError(convertInput, 'convertError', check.reason);
       convertOutput.classList.add('d-none');
       announce(check.reason);
       return;
     }
-    convertInput.classList.remove('is-invalid');
+    clearFieldError(convertInput);
 
     const data = BinaryMath.explainConversion(check.value, f, t);
     document.getElementById('bridgeTag').textContent = data.tag;
@@ -182,10 +200,15 @@ document.addEventListener('DOMContentLoaded', () => {
   function clearArithState() {
     arithOutput.classList.add('d-none');
     arithError.classList.add('d-none');
+    clearFieldError(binA);
+    clearFieldError(binB);
   }
 
   [binA, binB].forEach(el => {
-    el.addEventListener('input', clearArithState);
+    el.addEventListener('input', () => {
+      arithExampleSelect.value = '';
+      clearArithState();
+    });
     el.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       if (e.key === 'Enter') {
@@ -195,16 +218,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  binOp.addEventListener('change', clearArithState);
+  binOp.addEventListener('change', () => {
+    arithExampleSelect.value = '';
+    clearArithState();
+  });
 
   function runArith() {
+    clearFieldError(binA);
+    clearFieldError(binB);
+
     const checkA = BinaryMath.validateInput(binA.value, 2);
     const checkB = BinaryMath.validateInput(binB.value, 2);
 
     if (!checkA.valid || !checkB.valid) {
-      const msg = !checkA.valid
-        ? `First operand: ${checkA.reason}`
-        : `Second operand: ${checkB.reason}`;
+      const msgs = [];
+      if (!checkA.valid) {
+        setFieldError(binA, 'arithError');
+        msgs.push(`First operand: ${checkA.reason}`);
+      }
+      if (!checkB.valid) {
+        setFieldError(binB, 'arithError');
+        msgs.push(`Second operand: ${checkB.reason}`);
+      }
+      const msg = msgs.join(' ');
       arithError.textContent = msg;
       arithError.classList.remove('d-none');
       arithOutput.classList.add('d-none');
@@ -216,6 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (data.error) {
       arithError.textContent = data.error;
       arithError.classList.remove('d-none');
+      setFieldError(binB, 'arithError');
       arithOutput.classList.add('d-none');
       announce(data.error);
       return;
@@ -253,7 +290,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let questionAnswered = false;
 
   const practiceInput = document.getElementById('practiceInput');
-  const practiceError = document.getElementById('practiceError');
   const practiceFeedback = document.getElementById('practiceFeedback');
   const practiceScore = document.getElementById('practiceScore');
   const checkPracticeBtn = document.getElementById('checkPracticeBtn');
@@ -262,7 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
     practiceFeedback.innerHTML = '';
     practiceInput.value = '';
     practiceInput.readOnly = false;
-    practiceInput.classList.remove('is-invalid');
+    clearFieldError(practiceInput);
     questionAnswered = false;
     checkPracticeBtn.disabled = false;
 
@@ -291,12 +327,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const check = BinaryMath.validateInput(practiceInput.value, currentTargetBase);
     if (!check.valid) {
-      practiceError.textContent = check.reason;
-      practiceInput.classList.add('is-invalid');
+      setFieldError(practiceInput, 'practiceError', check.reason);
       announce(check.reason);
       return;
     }
-    practiceInput.classList.remove('is-invalid');
+    clearFieldError(practiceInput);
 
     const normalizedGuess = check.value.replace(/^0+(?=.)/, '');
     questionAnswered = true;
@@ -318,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   checkPracticeBtn.addEventListener('click', checkPractice);
   practiceInput.addEventListener('input', () => {
-    practiceInput.classList.remove('is-invalid');
+    clearFieldError(practiceInput);
   });
   practiceInput.addEventListener('keydown', (e) => {
     if (e.repeat) return;

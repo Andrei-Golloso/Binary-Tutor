@@ -13,18 +13,21 @@ const BinaryMath = (() => {
 
   function normalizeInput(val, base) {
     const b = Number(base);
-    const s = String(val ?? '').trim().replace(/\s+/g, '');
+    const s = String(val ?? '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .trim()
+      .replace(/\s+/g, '');
     const prefix = { 2: /^0b(?=.)/i, 8: /^0o(?=.)/i, 16: /^0x(?=.)/i }[b];
     return prefix ? s.replace(prefix, '') : s;
   }
 
   function validateInput(val, base) {
     const b = Number(base);
-    const raw = String(val ?? '').trim();
-    if (!raw) {
+    const cleaned = String(val ?? '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    if (!cleaned) {
       return { valid: false, reason: 'Please enter a number first.' };
     }
-    const s = normalizeInput(raw, b);
+    const s = normalizeInput(cleaned, b);
     if (s.length > MAX_INPUT_LEN) {
       return { valid: false, reason: `Input exceeds the ${MAX_INPUT_LEN}-character limit.` };
     }
@@ -332,7 +335,7 @@ const BinaryMath = (() => {
       ].join('\n');
       steps.push({
         title: 'Step 1: Align Bits Right-to-Left and Track Carries',
-        html: `<div class="mono-block">${alignBlock}</div>`
+        html: `<div class="mono-block" tabindex="0">${alignBlock}</div>`
       });
       steps.push({
         title: 'Step 2: Column-by-Column Rules (Right to Left)',
@@ -351,18 +354,23 @@ const BinaryMath = (() => {
       const lowBin = isNegative ? ca : cb;
       const sub = subtractUnsignedBinary(highBin, lowBin);
       const signedBin = (isNegative && sub.result !== '0' ? '-' : '') + sub.result;
-      const width = Math.max(highBin.length, lowBin.length, signedBin.length);
+      const magDec = isNegative ? (db - da).toString() : (da - db).toString();
+      const width = Math.max(highBin.length, lowBin.length, sub.result.length);
       const subBlock = [
         `Borrow : ${sub.borrows.padStart(width, ' ')}`,
         `  Top  : ${highBin.padStart(width, ' ')}`,
         `- Bot  : ${lowBin.padStart(width, ' ')}`,
         '-'.repeat(width + 14),
-        `Diff   : ${signedBin.padStart(width, ' ')}  (${(da - db).toString()}<sub>10</sub>)`
+        `Diff   : ${sub.result.padStart(width, ' ')}  (${magDec}<sub>10</sub>)`
       ].join('\n');
 
       const borrowNote = sub.hadBorrow
         ? `<div class="small text-secondary mb-2">Adjusted top columns after borrows (<code>10<sub>2</sub></code> = 2<sub>10</sub>): <code>${sub.adjustedTop}</code></div>`
         : `<div class="small text-secondary mb-2">No borrows needed in any column.</div>`;
+
+      const signNote = isNegative
+        ? `<div class="small mt-2">Applying the negative sign from Step 1 gives <strong>${signedBin}<sub>2</sub></strong> (${(da - db).toString()}<sub>10</sub>).</div>`
+        : '';
 
       steps.push({
         title: 'Step 1: Compare Magnitudes & Align Bits',
@@ -372,7 +380,7 @@ const BinaryMath = (() => {
       });
       steps.push({
         title: 'Step 2: Binary Borrowing & Subtraction',
-        html: borrowNote + `<div class="mono-block">${subBlock}</div>`
+        html: borrowNote + `<div class="mono-block" tabindex="0">${subBlock}</div>` + signNote
       });
       return {
         summary: `${ca} &minus; ${cb} = ${signedBin}`,
@@ -385,14 +393,14 @@ const BinaryMath = (() => {
       const prod = fromBigInt(da * db, 2);
       const width = Math.max(prod.length, ca.length + cb.length);
       const partials = [];
-      const activeShifted = [];
+      const nonZeroShifted = [];
       for (let i = cb.length - 1; i >= 0; i--) {
         const shift = cb.length - 1 - i;
         const bit = cb[i];
         const base = bit === '1' ? ca : '0'.repeat(ca.length);
         const shifted = base + '0'.repeat(shift);
         partials.push(`  ${shifted.padStart(width, ' ')}   (bit ${bit}, shift ${shift})`);
-        if (bit === '1') activeShifted.push(`<code>${shifted}</code>`);
+        if (bit === '1' && da > 0n) nonZeroShifted.push(`<code>${shifted}</code>`);
       }
       const multBlock = [
         `  ${ca.padStart(width, ' ')}`,
@@ -403,13 +411,18 @@ const BinaryMath = (() => {
         `  ${prod.padStart(width, ' ')}`
       ].join('\n');
 
-      const sumText = activeShifted.length > 0
-        ? `${activeShifted.join(' + ')} = <strong>${prod}<sub>2</sub></strong>`
-        : `<strong>0<sub>2</sub></strong>`;
+      let sumText;
+      if (nonZeroShifted.length === 0) {
+        sumText = `All partial products equal zero, so the product is <strong>0<sub>2</sub></strong>`;
+      } else if (nonZeroShifted.length <= 8) {
+        sumText = `${nonZeroShifted.join(' + ')} = <strong>${prod}<sub>2</sub></strong>`;
+      } else {
+        sumText = `Summing all ${nonZeroShifted.length} non-zero shifted partial products gives <strong>${prod}<sub>2</sub></strong>`;
+      }
 
       steps.push({
         title: 'Step 1: Generate Right-Aligned Shifted Partial Products',
-        html: `<div class="mono-block">${multBlock}</div>`
+        html: `<div class="mono-block" tabindex="0">${multBlock}</div>`
       });
       steps.push({
         title: 'Step 2: Sum Shifted Partial Products',
