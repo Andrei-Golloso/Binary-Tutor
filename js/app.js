@@ -2,13 +2,33 @@ document.addEventListener('DOMContentLoaded', () => {
   const htmlEl = document.documentElement;
   const themeToggle = document.getElementById('themeToggle');
   const themeIcon = document.getElementById('themeIcon');
+  const srStatus = document.getElementById('srStatus');
+
+  function announce(msg) {
+    if (!srStatus) return;
+    srStatus.textContent = '';
+    setTimeout(() => {
+      srStatus.textContent = msg;
+    }, 20);
+  }
+
+  function syncThemeIcon() {
+    const isDark = htmlEl.getAttribute('data-bs-theme') === 'dark';
+    themeIcon.className = isDark ? 'bi bi-sun' : 'bi bi-moon-stars';
+  }
+  syncThemeIcon();
 
   themeToggle.addEventListener('click', () => {
     const isLight = htmlEl.getAttribute('data-bs-theme') === 'light';
-    htmlEl.setAttribute('data-bs-theme', isLight ? 'dark' : 'light');
-    themeIcon.className = isLight ? 'bi bi-sun' : 'bi bi-moon-stars';
+    const nextTheme = isLight ? 'dark' : 'light';
+    htmlEl.setAttribute('data-bs-theme', nextTheme);
+    try {
+      localStorage.setItem('binaryTutorTheme', nextTheme);
+    } catch (e) {}
+    syncThemeIcon();
   });
 
+  // Populate Cheat Sheet Modal
   const cheatBody = document.getElementById('cheatSheetBody');
   for (let i = 0; i < 16; i++) {
     const tr = document.createElement('tr');
@@ -21,9 +41,12 @@ document.addEventListener('DOMContentLoaded', () => {
     cheatBody.appendChild(tr);
   }
 
+  // Converter Elements
   const fromBase = document.getElementById('fromBase');
   const toBase = document.getElementById('toBase');
   const convertInput = document.getElementById('convertInput');
+  const convertError = document.getElementById('convertError');
+  const convertOutput = document.getElementById('convertOutput');
   const allowedHint = document.getElementById('allowedHint');
   const methodHint = document.getElementById('methodHint');
   const exampleSelect = document.getElementById('exampleSelect');
@@ -41,6 +64,11 @@ document.addEventListener('DOMContentLoaded', () => {
     10: 'e.g., 479',
     16: 'e.g., 3AF'
   };
+
+  function clearConvertState() {
+    convertOutput.classList.add('d-none');
+    convertInput.classList.remove('is-invalid');
+  }
 
   function updateHints() {
     const f = Number(fromBase.value);
@@ -61,14 +89,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  fromBase.addEventListener('change', updateHints);
-  toBase.addEventListener('change', updateHints);
+  fromBase.addEventListener('change', () => {
+    updateHints();
+    clearConvertState();
+  });
+
+  toBase.addEventListener('change', () => {
+    updateHints();
+    clearConvertState();
+  });
+
+  convertInput.addEventListener('input', () => {
+    clearConvertState();
+  });
 
   document.getElementById('swapBases').addEventListener('click', () => {
     const tmp = fromBase.value;
     fromBase.value = toBase.value;
     toBase.value = tmp;
     updateHints();
+    clearConvertState();
   });
 
   function renderSteps(el, steps) {
@@ -83,35 +123,42 @@ document.addEventListener('DOMContentLoaded', () => {
   function runConvert() {
     const f = Number(fromBase.value);
     const t = Number(toBase.value);
-    const val = convertInput.value.trim();
+    const check = BinaryMath.validateInput(convertInput.value, f);
 
-    if (!BinaryMath.isValid(val, f)) {
+    if (!check.valid) {
+      convertError.textContent = check.reason;
       convertInput.classList.add('is-invalid');
+      convertOutput.classList.add('d-none');
+      announce(check.reason);
       return;
     }
     convertInput.classList.remove('is-invalid');
 
-    const data = BinaryMath.explainConversion(val, f, t);
+    const data = BinaryMath.explainConversion(check.value, f, t);
     document.getElementById('bridgeTag').textContent = data.tag;
-    document.getElementById('resultSummary').innerHTML = `${val.toUpperCase()}<sub>${f}</sub> = ${data.result}<sub>${t}</sub>`;
+    document.getElementById('resultSummary').innerHTML = `${data.normalized}<sub>${f}</sub> = ${data.result}<sub>${t}</sub>`;
     document.getElementById('allBin').textContent = data.all[2];
     document.getElementById('allOct').textContent = data.all[8];
     document.getElementById('allDec').textContent = data.all[10];
     document.getElementById('allHex').textContent = data.all[16];
     renderSteps(document.getElementById('convertSteps'), data.steps);
-    document.getElementById('convertOutput').classList.remove('d-none');
+    convertOutput.classList.remove('d-none');
+    announce(data.announcement);
   }
 
   document.getElementById('convertBtn').addEventListener('click', runConvert);
-  convertInput.addEventListener('keyup', (e) => {
-    if (e.key === 'Enter') runConvert();
+  convertInput.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runConvert();
+    }
   });
 
   document.getElementById('clearConvertBtn').addEventListener('click', () => {
     convertInput.value = '';
-    convertInput.classList.remove('is-invalid');
     exampleSelect.value = '';
-    document.getElementById('convertOutput').classList.add('d-none');
+    clearConvertState();
   });
 
   exampleSelect.addEventListener('change', () => {
@@ -124,24 +171,61 @@ document.addEventListener('DOMContentLoaded', () => {
     runConvert();
   });
 
+  // Arithmetic Elements
   const binA = document.getElementById('binA');
   const binB = document.getElementById('binB');
   const binOp = document.getElementById('binOp');
   const arithError = document.getElementById('arithError');
+  const arithOutput = document.getElementById('arithOutput');
   const arithExampleSelect = document.getElementById('arithExampleSelect');
 
+  function clearArithState() {
+    arithOutput.classList.add('d-none');
+    arithError.classList.add('d-none');
+  }
+
+  [binA, binB].forEach(el => {
+    el.addEventListener('input', clearArithState);
+    el.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runArith();
+      }
+    });
+  });
+
+  binOp.addEventListener('change', clearArithState);
+
   function runArith() {
-    const a = binA.value.trim();
-    const b = binB.value.trim();
-    if (!BinaryMath.isValid(a, 2) || !BinaryMath.isValid(b, 2)) {
+    const checkA = BinaryMath.validateInput(binA.value, 2);
+    const checkB = BinaryMath.validateInput(binB.value, 2);
+
+    if (!checkA.valid || !checkB.valid) {
+      const msg = !checkA.valid
+        ? `First operand: ${checkA.reason}`
+        : `Second operand: ${checkB.reason}`;
+      arithError.textContent = msg;
       arithError.classList.remove('d-none');
+      arithOutput.classList.add('d-none');
+      announce(msg);
       return;
     }
+
+    const data = BinaryMath.explainArithmetic(checkA.value, binOp.value, checkB.value);
+    if (data.error) {
+      arithError.textContent = data.error;
+      arithError.classList.remove('d-none');
+      arithOutput.classList.add('d-none');
+      announce(data.error);
+      return;
+    }
+
     arithError.classList.add('d-none');
-    const data = BinaryMath.explainArithmetic(a, binOp.value, b);
     document.getElementById('arithSummary').innerHTML = data.summary;
     renderSteps(document.getElementById('arithSteps'), data.steps);
-    document.getElementById('arithOutput').classList.remove('d-none');
+    arithOutput.classList.remove('d-none');
+    announce(data.announcement);
   }
 
   document.getElementById('calcArithBtn').addEventListener('click', runArith);
@@ -149,8 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
     binA.value = '';
     binB.value = '';
     arithExampleSelect.value = '';
-    arithError.classList.add('d-none');
-    document.getElementById('arithOutput').classList.add('d-none');
+    clearArithState();
   });
 
   arithExampleSelect.addEventListener('change', () => {
@@ -162,42 +245,88 @@ document.addEventListener('DOMContentLoaded', () => {
     runArith();
   });
 
+  // Practice Quiz State
   let score = 0;
   let total = 0;
+  let currentTargetBase = 2;
   let answer = '101101';
+  let questionAnswered = false;
+
+  const practiceInput = document.getElementById('practiceInput');
+  const practiceError = document.getElementById('practiceError');
+  const practiceFeedback = document.getElementById('practiceFeedback');
+  const practiceScore = document.getElementById('practiceScore');
+  const checkPracticeBtn = document.getElementById('checkPracticeBtn');
 
   function nextQuestion() {
-    document.getElementById('practiceFeedback').innerHTML = '';
-    document.getElementById('practiceInput').value = '';
+    practiceFeedback.innerHTML = '';
+    practiceInput.value = '';
+    practiceInput.readOnly = false;
+    practiceInput.classList.remove('is-invalid');
+    questionAnswered = false;
+    checkPracticeBtn.disabled = false;
+
     if (Math.random() < 0.65) {
       const dec = Math.floor(Math.random() * 80) + 10;
       const bases = [2, 8, 16];
       const tb = bases[Math.floor(Math.random() * bases.length)];
       const names = { 2: 'Binary', 8: 'Octal', 16: 'Hexadecimal' };
+      currentTargetBase = tb;
       document.getElementById('practiceType').textContent = 'Base Conversion';
       document.getElementById('practicePrompt').textContent = `Convert ${dec} (Base 10) to ${names[tb]} (Base ${tb})`;
-      answer = BinaryMath.fromDec(dec, tb);
+      answer = BinaryMath.fromBigInt(BigInt(dec), tb);
     } else {
       const x = Math.floor(Math.random() * 18) + 4;
       const y = Math.floor(Math.random() * 12) + 2;
+      currentTargetBase = 2;
       document.getElementById('practiceType').textContent = 'Binary Addition';
-      document.getElementById('practicePrompt').textContent = `Calculate ${BinaryMath.fromDec(x, 2)} + ${BinaryMath.fromDec(y, 2)}`;
-      answer = BinaryMath.fromDec(x + y, 2);
+      document.getElementById('practicePrompt').textContent = `Calculate ${BinaryMath.fromBigInt(BigInt(x), 2)} + ${BinaryMath.fromBigInt(BigInt(y), 2)}`;
+      answer = BinaryMath.fromBigInt(BigInt(x + y), 2);
     }
+    practiceInput.focus();
   }
 
-  document.getElementById('checkPracticeBtn').addEventListener('click', () => {
-    const guess = document.getElementById('practiceInput').value.trim().toUpperCase();
-    if (!guess) return;
-    total++;
-    const fb = document.getElementById('practiceFeedback');
-    if (guess === answer) {
-      score++;
-      fb.innerHTML = `<div class="alert alert-success py-2 mb-0">Correct! Answer: <strong>${answer}</strong></div>`;
-    } else {
-      fb.innerHTML = `<div class="alert alert-danger py-2 mb-0">Incorrect. Correct answer: <strong>${answer}</strong></div>`;
+  function checkPractice() {
+    if (questionAnswered) return;
+
+    const check = BinaryMath.validateInput(practiceInput.value, currentTargetBase);
+    if (!check.valid) {
+      practiceError.textContent = check.reason;
+      practiceInput.classList.add('is-invalid');
+      announce(check.reason);
+      return;
     }
-    document.getElementById('practiceScore').textContent = `Score: ${score} / ${total}`;
+    practiceInput.classList.remove('is-invalid');
+
+    const normalizedGuess = check.value.replace(/^0+(?=.)/, '');
+    questionAnswered = true;
+    checkPracticeBtn.disabled = true;
+    practiceInput.readOnly = true;
+    practiceInput.focus();
+    total++;
+
+    if (normalizedGuess === answer) {
+      score++;
+      practiceFeedback.innerHTML = `<div class="alert alert-success py-2 mb-0">Correct! Answer: <strong>${answer}</strong></div>`;
+      announce(`Correct. Answer: ${answer}. Score: ${score} out of ${total}.`);
+    } else {
+      practiceFeedback.innerHTML = `<div class="alert alert-danger py-2 mb-0">Incorrect. Correct answer: <strong>${answer}</strong></div>`;
+      announce(`Incorrect. Correct answer: ${answer}. Score: ${score} out of ${total}.`);
+    }
+    practiceScore.textContent = `Score: ${score} / ${total}`;
+  }
+
+  checkPracticeBtn.addEventListener('click', checkPractice);
+  practiceInput.addEventListener('input', () => {
+    practiceInput.classList.remove('is-invalid');
+  });
+  practiceInput.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (questionAnswered) nextQuestion();
+      else checkPractice();
+    }
   });
 
   document.getElementById('nextPracticeBtn').addEventListener('click', nextQuestion);

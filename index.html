@@ -3,20 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Binary-Tutor — Number systems and binary arithmetic</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <title>Binary-Tutor v1.4 — Number systems and binary arithmetic</title>
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem('binaryTutorTheme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-bs-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <header class="top-bar border-bottom bg-body">
-    <div class="container py-2 d-flex justify-content-between align-items-center">
+    <div class="container py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
       <div class="d-flex align-items-center gap-2">
         <span class="brand-badge rounded-2 d-inline-flex align-items-center justify-content-center">
           <i class="bi bi-cpu text-primary"></i>
         </span>
         <span class="fw-bold fs-5 tracking-tight">Binary-Tutor</span>
-        <span class="version-pill">v1.1</span>
+        <span class="version-pill">v1.4</span>
       </div>
       <div class="d-flex align-items-center gap-2">
         <button class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#cheatSheetModal" type="button">
@@ -36,20 +46,23 @@
       <p class="text-secondary mb-0">Get the answer, then follow each step that produces it.</p>
     </section>
 
+    <!-- Persistent Screen-Reader Status Announcer -->
+    <div id="srStatus" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
     <!-- Navigation Tabs -->
     <ul class="nav nav-underline nav-fill border-bottom mb-4" id="tutorTabs" role="tablist">
       <li class="nav-item" role="presentation">
-        <button class="nav-link active fw-semibold" id="convert-tab" data-bs-toggle="tab" data-bs-target="#convert-pane" type="button" role="tab">
+        <button class="nav-link active fw-semibold" id="convert-tab" data-bs-toggle="tab" data-bs-target="#convert-pane" type="button" role="tab" aria-controls="convert-pane" aria-selected="true">
           Convert
         </button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="nav-link fw-semibold" id="arithmetic-tab" data-bs-toggle="tab" data-bs-target="#arithmetic-pane" type="button" role="tab">
+        <button class="nav-link fw-semibold" id="arithmetic-tab" data-bs-toggle="tab" data-bs-target="#arithmetic-pane" type="button" role="tab" aria-controls="arithmetic-pane" aria-selected="false">
           Arithmetic
         </button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="nav-link fw-semibold" id="practice-tab" data-bs-toggle="tab" data-bs-target="#practice-pane" type="button" role="tab">
+        <button class="nav-link fw-semibold" id="practice-tab" data-bs-toggle="tab" data-bs-target="#practice-pane" type="button" role="tab" aria-controls="practice-pane" aria-selected="false">
           Practice
         </button>
       </li>
@@ -57,12 +70,12 @@
 
     <div class="tab-content">
       <!-- CONVERT TAB -->
-      <div class="tab-pane fade show active" id="convert-pane" role="tabpanel">
+      <div class="tab-pane fade show active" id="convert-pane" role="tabpanel" aria-labelledby="convert-tab">
         <div class="card calc-card border rounded-3 mb-4">
           <div class="card-body p-4">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 mb-4">
               <h2 class="h5 fw-bold mb-0">Base Conversion Calculator</h2>
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
                 <label for="exampleSelect" class="form-label mb-0 text-secondary small text-nowrap">Examples</label>
                 <select id="exampleSelect" class="form-select form-select-sm font-monospace example-dropdown">
                   <option value="">-- Choose a worked example --</option>
@@ -101,7 +114,7 @@
                 </select>
               </div>
               <div class="col-md-1 d-grid">
-                <button id="swapBases" class="btn btn-outline-secondary" type="button" title="Swap bases">
+                <button id="swapBases" class="btn btn-outline-secondary" type="button" title="Swap bases" aria-label="Swap bases">
                   <i class="bi bi-arrow-left-right"></i>
                 </button>
               </div>
@@ -127,7 +140,7 @@
               </label>
               <div class="row g-2">
                 <div class="col-md-8">
-                  <input type="text" id="convertInput" class="form-control form-control-lg font-monospace" placeholder="e.g., 479" />
+                  <input type="text" id="convertInput" class="form-control form-control-lg font-monospace" placeholder="e.g., 479" autocomplete="off" />
                   <div id="convertError" class="invalid-feedback">Please enter valid digits for the selected base.</div>
                 </div>
                 <div class="col-md-4 d-flex gap-2">
@@ -147,14 +160,14 @@
             <div class="card-body p-4">
               <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="text-secondary small fw-semibold text-uppercase">Result</span>
-                <span id="bridgeTag" class="badge text-bg-light border">Direct Method</span>
+                <span id="bridgeTag" class="badge bg-body-tertiary text-body border">Direct Method</span>
               </div>
-              <div id="resultSummary" class="fs-4 fw-bold font-monospace text-primary mb-3"></div>
+              <div id="resultSummary" class="fs-4 fw-bold font-monospace text-primary text-break mb-3"></div>
               <div class="row g-2 mb-4 font-monospace small">
-                <div class="col-6 col-md-3"><div class="p-2 border rounded bg-body-tertiary"><strong>BIN:</strong> <span id="allBin"></span></div></div>
-                <div class="col-6 col-md-3"><div class="p-2 border rounded bg-body-tertiary"><strong>OCT:</strong> <span id="allOct"></span></div></div>
-                <div class="col-6 col-md-3"><div class="p-2 border rounded bg-body-tertiary"><strong>DEC:</strong> <span id="allDec"></span></div></div>
-                <div class="col-6 col-md-3"><div class="p-2 border rounded bg-body-tertiary"><strong>HEX:</strong> <span id="allHex"></span></div></div>
+                <div class="col-6 col-md-3"><div class="p-2 border rounded bg-body-tertiary text-break"><strong>BIN:</strong> <span id="allBin"></span></div></div>
+                <div class="col-6 col-md-3"><div class="p-2 border rounded bg-body-tertiary text-break"><strong>OCT:</strong> <span id="allOct"></span></div></div>
+                <div class="col-6 col-md-3"><div class="p-2 border rounded bg-body-tertiary text-break"><strong>DEC:</strong> <span id="allDec"></span></div></div>
+                <div class="col-6 col-md-3"><div class="p-2 border rounded bg-body-tertiary text-break"><strong>HEX:</strong> <span id="allHex"></span></div></div>
               </div>
               <h3 class="h6 fw-bold mb-3">Step-by-Step Walkthrough</h3>
               <div id="convertSteps" class="d-flex flex-column gap-3"></div>
@@ -164,12 +177,12 @@
       </div>
 
       <!-- ARITHMETIC TAB -->
-      <div class="tab-pane fade" id="arithmetic-pane" role="tabpanel">
+      <div class="tab-pane fade" id="arithmetic-pane" role="tabpanel" aria-labelledby="arithmetic-tab">
         <div class="card calc-card border rounded-3 mb-4">
           <div class="card-body p-4">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 mb-4">
               <h2 class="h5 fw-bold mb-0">Binary Arithmetic Calculator</h2>
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
                 <label for="arithExampleSelect" class="form-label mb-0 text-secondary small text-nowrap">Examples</label>
                 <select id="arithExampleSelect" class="form-select form-select-sm font-monospace example-dropdown">
                   <option value="">-- Choose a worked example --</option>
@@ -184,7 +197,7 @@
             <div class="row g-3 align-items-end mb-3">
               <div class="col-md-4">
                 <label for="binA" class="form-label fw-semibold small">First Binary Number</label>
-                <input type="text" id="binA" class="form-control form-control-lg font-monospace" placeholder="e.g., 10110" />
+                <input type="text" id="binA" class="form-control form-control-lg font-monospace" placeholder="e.g., 10110" autocomplete="off" />
               </div>
               <div class="col-md-3">
                 <label for="binOp" class="form-label fw-semibold small">Operation</label>
@@ -197,10 +210,10 @@
               </div>
               <div class="col-md-5">
                 <label for="binB" class="form-label fw-semibold small">Second Binary Number</label>
-                <input type="text" id="binB" class="form-control form-control-lg font-monospace" placeholder="e.g., 1101" />
+                <input type="text" id="binB" class="form-control form-control-lg font-monospace" placeholder="e.g., 1101" autocomplete="off" />
               </div>
             </div>
-            <div id="arithError" class="text-danger small mb-3 d-none">Enter valid binary digits (0 and 1 only).</div>
+            <div id="arithError" class="alert alert-danger py-2 small mb-3 d-none" role="alert">Enter valid binary digits (0 and 1 only).</div>
             <div class="d-flex gap-2">
               <button id="calcArithBtn" class="btn btn-primary btn-lg fw-semibold" type="button">
                 <i class="bi bi-play-fill"></i> Calculate
@@ -213,7 +226,7 @@
         <div id="arithOutput" class="d-none">
           <div class="card calc-card border rounded-3 mb-4">
             <div class="card-body p-4">
-              <div id="arithSummary" class="fs-4 fw-bold font-monospace text-primary mb-3"></div>
+              <div id="arithSummary" class="fs-4 fw-bold font-monospace text-primary text-break mb-3"></div>
               <h3 class="h6 fw-bold mb-3">Step-by-Step Walkthrough</h3>
               <div id="arithSteps" class="d-flex flex-column gap-3"></div>
             </div>
@@ -222,7 +235,7 @@
       </div>
 
       <!-- PRACTICE TAB -->
-      <div class="tab-pane fade" id="practice-pane" role="tabpanel">
+      <div class="tab-pane fade" id="practice-pane" role="tabpanel" aria-labelledby="practice-tab">
         <div class="card calc-card border rounded-3">
           <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -235,7 +248,9 @@
             </div>
             <div class="row g-2 mb-3">
               <div class="col-md-7">
-                <input type="text" id="practiceInput" class="form-control form-control-lg font-monospace" placeholder="Enter your answer..." />
+                <label for="practiceInput" class="visually-hidden">Your practice answer</label>
+                <input type="text" id="practiceInput" class="form-control form-control-lg font-monospace" placeholder="Enter your answer..." autocomplete="off" />
+                <div id="practiceError" class="invalid-feedback">Please enter valid digits for the target base.</div>
               </div>
               <div class="col-md-5 d-flex gap-2">
                 <button id="checkPracticeBtn" class="btn btn-primary btn-lg flex-grow-1" type="button">Check</button>
@@ -250,7 +265,7 @@
   </main>
 
   <footer class="container main-wrap py-4 mt-4 border-top text-center text-secondary small">
-    Built by Andrei Golloso &bull; Binary-Tutor v1.1 &bull; Inspired by The Organic Chemistry Tutor Number Systems Curriculum
+    Built by Andrei Golloso &bull; Binary-Tutor v1.4 &bull; Inspired by The Organic Chemistry Tutor Number Systems Curriculum
   </footer>
 
   <!-- Cheat Sheet Modal -->
@@ -264,7 +279,7 @@
         <div class="modal-body">
           <div class="table-responsive">
             <table class="table table-sm table-bordered text-center font-monospace align-middle mb-0">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th>Decimal (10)</th>
                   <th>4-Bit Binary (2)</th>
@@ -280,7 +295,7 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
   <script src="js/binaryMath.js"></script>
   <script src="js/app.js"></script>
 </body>
