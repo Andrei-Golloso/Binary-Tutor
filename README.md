@@ -53,7 +53,7 @@ Because Binary-Tutor is built with static frontend files (HTML, CSS, and vanilla
 1. Navigate to your XAMPP `htdocs` folder (typically `C:\xampp\htdocs\`) and clone the repository:
    ```bash
    cd C:\xampp\htdocs
-   git clone [https://github.com/Andrei-Golloso/Binary-Tutor.git](https://github.com/Andrei-Golloso/Binary-Tutor.git)
+   git clone https://github.com/Andrei-Golloso/Binary-Tutor.git
    ```
 2. Open the **XAMPP Control Panel** and click **Start** next to **Apache**.
 3. Open your browser and visit:
@@ -64,7 +64,7 @@ Because Binary-Tutor is built with static frontend files (HTML, CSS, and vanilla
 ### Option 2: Using VS Code Live Server
 1. Clone the repository anywhere on your computer:
    ```bash
-   git clone [https://github.com/Andrei-Golloso/Binary-Tutor.git](https://github.com/Andrei-Golloso/Binary-Tutor.git)
+   git clone https://github.com/Andrei-Golloso/Binary-Tutor.git
    ```
 2. Open the `Binary-Tutor` folder in **Visual Studio Code**.
 3. Right-click `index.html` and select **Open with Live Server** (requires the *Live Server* extension).
