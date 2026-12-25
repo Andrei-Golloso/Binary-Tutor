@@ -65,6 +65,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const allowedHint = document.getElementById('allowedHint');
   const methodHint = document.getElementById('methodHint');
   const exampleSelect = document.getElementById('exampleSelect');
+  const digitStrip = document.getElementById('digitStrip');
+  const weightReadout = document.getElementById('weightReadout');
 
   const ALLOWED_TEXT = {
     2: '(Allowed: 0, 1)',
@@ -103,6 +105,65 @@ document.addEventListener('DOMContentLoaded', () => {
       methodHint.innerHTML = 'Bit-Grouping Shortcut<br />(3-bit Octal / 4-bit Hex)';
     }
   }
+
+  function renderDigitInspector(resultStr, base) {
+    if (!digitStrip || !weightReadout) return;
+    const chars = resultStr.split('');
+    const bigBase = BigInt(base);
+    digitStrip.innerHTML = '';
+
+    const updateReadout = (idx, btn) => {
+      digitStrip.querySelectorAll('.digit-cell').forEach(el => el.classList.remove('is-active'));
+      if (btn) btn.classList.add('is-active');
+      const ch = chars[idx];
+      const power = chars.length - 1 - idx;
+      const digitVal = BigInt(parseInt(ch, base));
+      const placeVal = bigBase ** BigInt(power);
+      const contrib = digitVal * placeVal;
+      weightReadout.innerHTML = `<strong>${ch}</strong> &times; ${base}<sup>${power}</sup> = ${digitVal.toString()} &times; ${placeVal.toString()} = <strong>${contrib.toString()}<sub>10</sub></strong>`;
+    };
+
+    chars.forEach((ch, idx) => {
+      const power = chars.length - 1 - idx;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'digit-cell';
+      btn.setAttribute('aria-label', `Digit ${ch} at power ${base} to the ${power}`);
+      btn.innerHTML = `
+        <span class="digit-char">${ch}</span>
+        <span class="digit-exp">${base}<sup>${power}</sup></span>
+      `;
+      btn.addEventListener('mouseenter', () => updateReadout(idx, btn));
+      btn.addEventListener('focus', () => updateReadout(idx, btn));
+      btn.addEventListener('click', () => updateReadout(idx, btn));
+      digitStrip.appendChild(btn);
+    });
+
+    if (digitStrip.firstElementChild) {
+      updateReadout(0, digitStrip.firstElementChild);
+    }
+  }
+
+  // One-click copy for All-Base Readout cards
+  document.querySelectorAll('.base-copy-card').forEach(card => {
+    card.addEventListener('click', async () => {
+      const targetId = card.getAttribute('data-copy-target');
+      const valEl = document.getElementById(targetId);
+      const iconEl = card.querySelector('.copy-icon');
+      if (!valEl || !valEl.textContent) return;
+
+      try {
+        await navigator.clipboard.writeText(valEl.textContent);
+        card.classList.add('copied');
+        if (iconEl) iconEl.className = 'bi bi-check2 copy-icon text-success';
+        announce(`Copied ${valEl.textContent} to clipboard.`);
+        setTimeout(() => {
+          card.classList.remove('copied');
+          if (iconEl) iconEl.className = 'bi bi-copy copy-icon text-secondary';
+        }, 1400);
+      } catch (e) {}
+    });
+  });
 
   fromBase.addEventListener('change', () => {
     exampleSelect.value = '';
@@ -159,6 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('allOct').textContent = data.all[8];
     document.getElementById('allDec').textContent = data.all[10];
     document.getElementById('allHex').textContent = data.all[16];
+    renderDigitInspector(data.result, t);
     renderSteps(document.getElementById('convertSteps'), data.steps);
     convertOutput.classList.remove('d-none');
     announce(data.announcement);
@@ -285,6 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Practice Quiz State
   let score = 0;
   let total = 0;
+  let streak = 0;
   let currentTargetBase = 2;
   let answer = '101101';
   let questionAnswered = false;
@@ -292,6 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const practiceInput = document.getElementById('practiceInput');
   const practiceFeedback = document.getElementById('practiceFeedback');
   const practiceScore = document.getElementById('practiceScore');
+  const practiceStreak = document.getElementById('practiceStreak');
   const checkPracticeBtn = document.getElementById('checkPracticeBtn');
 
   function nextQuestion() {
@@ -342,13 +406,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (normalizedGuess === answer) {
       score++;
+      streak++;
       practiceFeedback.innerHTML = `<div class="alert alert-success py-2 mb-0">Correct! Answer: <strong>${answer}</strong></div>`;
       announce(`Correct. Answer: ${answer}. Score: ${score} out of ${total}.`);
     } else {
+      streak = 0;
       practiceFeedback.innerHTML = `<div class="alert alert-danger py-2 mb-0">Incorrect. Correct answer: <strong>${answer}</strong></div>`;
       announce(`Incorrect. Correct answer: ${answer}. Score: ${score} out of ${total}.`);
     }
     practiceScore.textContent = `Score: ${score} / ${total}`;
+    if (practiceStreak) practiceStreak.textContent = `Streak: ${streak}`;
   }
 
   checkPracticeBtn.addEventListener('click', checkPractice);
